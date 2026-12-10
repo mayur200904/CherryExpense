@@ -1,6 +1,8 @@
 package com.cherryexpense.app.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,26 +12,30 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,10 +46,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.cherryexpense.app.data.AccountType
 import com.cherryexpense.app.data.ExpenseUiState
 import com.cherryexpense.app.data.TxType
@@ -51,6 +61,15 @@ import com.cherryexpense.app.data.formatInr
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
+
+private data class QuickPreset(
+    val title: String,
+    val amount: Double,
+    val category: String,
+    val payee: String
+)
 
 @Composable
 fun DashboardScreen(
@@ -59,9 +78,14 @@ fun DashboardScreen(
     onAddAccount: (name: String, type: AccountType, openingBalance: Double) -> Unit,
     onExportCsv: () -> Unit
 ) {
+    val colors = LocalCherryColors.current
     var showAddAccountDialog by remember { mutableStateOf(false) }
 
     val currentMonth = YearMonth.now()
+    val monthLabel = remember(currentMonth) {
+        currentMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
+    }
+
     val monthTxs = state.transactions.filter { tx ->
         val ym = Instant.ofEpochMilli(tx.timestamp).atZone(ZoneId.systemDefault()).let {
             YearMonth.of(it.year, it.month)
@@ -95,199 +119,463 @@ fun DashboardScreen(
         .entries
         .sortedByDescending { it.value }
 
+    val presets = remember {
+        listOf(
+            QuickPreset("Chai", 20.0, "Food", "Chai"),
+            QuickPreset("Auto", 50.0, "Transport", "Auto"),
+            QuickPreset("Lunch", 150.0, "Food", "Lunch"),
+            QuickPreset("Groceries", 300.0, "Groceries", "Groceries")
+        )
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .background(colors.canvas),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
+        // Focal Anchor: Total Balance Ledger Card
         item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = TealPrimary)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(HeroDarkStart, HeroDarkMid, HeroDarkEnd)
+                        )
+                    )
+                    .padding(20.dp)
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Total Balance (All Accounts)",
-                            color = Color.White.copy(alpha = 0.85f),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        IconButton(onClick = onExportCsv) {
-                            Icon(
-                                imageVector = Icons.Filled.Download,
-                                contentDescription = "Export CSV",
-                                tint = Color.White
+                        Column {
+                            Text(
+                                text = "Total Balance",
+                                color = Color.White.copy(alpha = 0.78f),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Text(
+                                text = "$monthLabel · ${state.accounts.size} accounts",
+                                color = Color.White.copy(alpha = 0.56f),
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.12f)
+                        ) {
+                            IconButton(
+                                onClick = onExportCsv,
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Download,
+                                    contentDescription = "Export CSV",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
                     }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
                     Text(
                         text = formatInr(totalBalance),
                         color = Color.White,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.displaySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    HorizontalDivider(
+                        color = Color.White.copy(alpha = 0.14f),
+                        thickness = 1.dp
+                    )
+
                     Spacer(modifier = Modifier.height(14.dp))
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column {
-                            Text(
-                                text = "This Month Net Spend",
-                                color = Color.White.copy(alpha = 0.8f),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            Text(
-                                text = formatInr(netExpense),
-                                color = Color(0xFFFEE2E2),
-                                fontWeight = FontWeight.SemiBold,
-                                style = MaterialTheme.typography.titleMedium
-                            )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFFFEE2E2).copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.ArrowUpward,
+                                    contentDescription = null,
+                                    tint = Color(0xFFFCA5A5),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = "Net Spend",
+                                    color = Color.White.copy(alpha = 0.7f),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                                Text(
+                                    text = formatInr(netExpense),
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = "This Month Income",
-                                color = Color.White.copy(alpha = 0.8f),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            Text(
-                                text = formatInr(monthIncome),
-                                color = Color(0xFFD1FAE5),
-                                fontWeight = FontWeight.SemiBold,
-                                style = MaterialTheme.typography.titleMedium
-                            )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFFD1FAE5).copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.ArrowDownward,
+                                    contentDescription = null,
+                                    tint = Color(0xFF6EE7B7),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    text = "Income",
+                                    color = Color.White.copy(alpha = 0.7f),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                                Text(
+                                    text = formatInr(monthIncome),
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
+        // 1-Tap Quick Log Strip
         item {
-            Text(
-                text = "1-Tap Quick Log",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            val presets = listOf(
-                Triple("Chai ₹20", 20.0, "Food" to "Chai"),
-                Triple("Auto ₹50", 50.0, "Transport" to "Auto"),
-                Triple("Lunch ₹150", 150.0, "Food" to "Lunch"),
-                Triple("Groceries ₹300", 300.0, "Groceries" to "Groceries")
-            )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(presets) { (label, amt, catPayee) ->
-                    FilledTonalButton(
-                        onClick = { onQuickPreset(amt, catPayee.first, catPayee.second) }
-                    ) {
-                        Text(label)
-                    }
-                }
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Accounts",
+                    text = "Quick Log",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    color = colors.textPrimary
                 )
-                TextButton(onClick = { showAddAccountDialog = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Spacer(Modifier.width(4.dp))
-                    Text("Add Account")
-                }
-            }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(state.accounts) { acc ->
-                    Card(
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp).width(135.dp)) {
-                            Text(
-                                text = acc.type.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = acc.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = formatInr(acc.currentBalance),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(presets) { preset ->
+                        val visual = CategoryVisuals.forCategory(preset.category)
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = colors.surfaceCard,
+                            border = BorderStroke(1.dp, colors.hairline),
+                            modifier = Modifier
+                                .heightIn(min = 52.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable {
+                                    onQuickPreset(preset.amount, preset.category, preset.payee)
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (colors.isDark) visual.bgDark else visual.bgLight),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = visual.icon,
+                                        contentDescription = null,
+                                        tint = if (colors.isDark) visual.tintDark else visual.tintLight,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = preset.title,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = colors.textPrimary,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = formatInr(preset.amount),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = colors.textMuted,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
 
+        // Accounts Carousel
         item {
-            Text(
-                text = "Monthly Spending by Category",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
-        if (categoryBreakdown.isEmpty()) {
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        contentAlignment = Alignment.Center
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Accounts",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary
+                    )
+                    TextButton(
+                        onClick = { showAddAccountDialog = true },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                     ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = colors.accent
+                        )
+                        Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "No expenses logged this month yet. Tap + or use 1-Tap Quick Log!",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.Gray
+                            text = "Add Account",
+                            color = colors.accent,
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
                 }
-            }
-        } else {
-            items(categoryBreakdown) { (category, spent) ->
-                val ratio = if (netExpense > 0) (spent / netExpense).toFloat().coerceIn(0f, 1f) else 0f
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(state.accounts, key = { it.id }) { acc ->
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = colors.surfaceCard,
+                            border = BorderStroke(1.dp, colors.hairline)
                         ) {
-                            Text(category, fontWeight = FontWeight.Medium)
-                            Text(formatInr(spent), fontWeight = FontWeight.SemiBold)
+                            Column(
+                                modifier = Modifier
+                                    .width(156.dp)
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(colors.accentSoft),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = CategoryVisuals.forAccountType(acc.type),
+                                            contentDescription = null,
+                                            tint = colors.accent,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = acc.type.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.textMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = acc.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = formatInr(acc.currentBalance),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = if (acc.currentBalance < 0) colors.expense else colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        LinearProgressIndicator(
-                            progress = { ratio },
+                    }
+                }
+            }
+        }
+
+        // Monthly Spending by Category (Unified Grouped Surface)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Monthly Breakdown",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary
+                    )
+                    if (categoryBreakdown.isNotEmpty()) {
+                        Text(
+                            text = "${categoryBreakdown.size} categories",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textMuted
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = colors.surfaceCard,
+                    border = BorderStroke(1.dp, colors.hairline),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (categoryBreakdown.isEmpty()) {
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp)),
-                            color = TealPrimary
-                        )
+                                .padding(horizontal = 20.dp, vertical = 28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "No expenses logged this month",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = "Tap + Log below or use a 1-tap preset above to record your first spend.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textMuted
+                            )
+                        }
+                    } else {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            categoryBreakdown.forEachIndexed { index, (category, spent) ->
+                                val ratio = if (netExpense > 0) (spent / netExpense).toFloat().coerceIn(0f, 1f) else 0f
+                                val pct = (ratio * 100f).roundToInt()
+                                val visual = CategoryVisuals.forCategory(category)
+                                val tint = if (colors.isDark) visual.tintDark else visual.tintLight
+                                val bg = if (colors.isDark) visual.bgDark else visual.bgLight
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(bg),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = visual.icon,
+                                            contentDescription = null,
+                                            tint = tint,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "$category · $pct%",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Medium,
+                                                color = colors.textPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                text = formatInr(spent),
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFeatureSettings = "tnum"
+                                                ),
+                                                color = colors.textPrimary,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        LinearProgressIndicator(
+                                            progress = { ratio },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(6.dp)
+                                                .clip(RoundedCornerShape(3.dp)),
+                                            color = tint,
+                                            trackColor = colors.surfaceSubtle,
+                                            strokeCap = StrokeCap.Round
+                                        )
+                                    }
+                                }
+
+                                if (index < categoryBreakdown.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(start = 66.dp, end = 16.dp),
+                                        thickness = 1.dp,
+                                        color = colors.hairline
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
 
-        item { Spacer(modifier = Modifier.height(72.dp)) }
+        item { Spacer(modifier = Modifier.height(80.dp)) }
     }
 
     if (showAddAccountDialog) {
@@ -306,36 +594,76 @@ private fun AddAccountDialog(
     onDismiss: () -> Unit,
     onSave: (String, AccountType, Double) -> Unit
 ) {
+    val colors = LocalCherryColors.current
     var name by remember { mutableStateOf("") }
     var balance by remember { mutableStateOf("0") }
     var selectedType by remember { mutableStateOf(AccountType.BANK) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Account") },
+        containerColor = colors.surfaceCard,
+        title = {
+            Text(
+                text = "Add Account",
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Account Name (e.g. HDFC UPI)") },
-                    singleLine = true
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = balance,
                     onValueChange = { balance = it },
                     label = { Text("Opening Balance (₹)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Account Type",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.textSecondary
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     AccountType.entries.forEach { t ->
-                        TextButton(onClick = { selectedType = t }) {
-                            Text(
-                                text = t.label,
-                                fontWeight = if (selectedType == t) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selectedType == t) TealPrimary else Color.Gray
-                            )
+                        val active = selectedType == t
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) colors.accentSoft else colors.surfaceSubtle,
+                            border = BorderStroke(
+                                1.dp,
+                                if (active) colors.accent else Color.Transparent
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 40.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { selectedType = t }
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = if (t == AccountType.CARD) "Card" else t.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (active) colors.accent else colors.textSecondary,
+                                    maxLines = 1,
+                                    fontSize = 11.sp
+                                )
+                            }
                         }
                     }
                 }
@@ -345,9 +673,10 @@ private fun AddAccountDialog(
             Button(
                 onClick = {
                     if (name.isNotBlank()) {
-                        onSave(name, selectedType, balance.toDoubleOrNull() ?: 0.0)
+                        onSave(name.trim(), selectedType, balance.toDoubleOrNull() ?: 0.0)
                     }
-                }
+                },
+                shape = RoundedCornerShape(12.dp)
             ) { Text("Save") }
         },
         dismissButton = {
