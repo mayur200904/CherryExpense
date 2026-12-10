@@ -16,32 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.PieChart
-import androidx.compose.material.icons.outlined.ReceiptLong
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +32,7 @@ import com.cherryexpense.app.ui.CherryExpenseTheme
 import com.cherryexpense.app.ui.DashboardScreen
 import com.cherryexpense.app.ui.LocalCherryColors
 import com.cherryexpense.app.ui.TransactionsScreen
+import com.cherryexpense.app.ui.VoiceExpenseSheet
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,7 +77,8 @@ fun CherryExpenseApp(
     val colors = LocalCherryColors.current
     val state by repository.state.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
-    var showAddSheet by remember { mutableStateOf(false) }
+    var addSheetInitialType by remember { mutableStateOf<TxType?>(null) }
+    var showVoiceSheet by remember { mutableStateOf(false) }
 
     val csvExportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv")
@@ -139,6 +118,16 @@ fun CherryExpenseApp(
                     },
                     actions = {
                         IconButton(
+                            onClick = { showVoiceSheet = true },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.KeyboardVoice,
+                                contentDescription = "Voice Expense Tracker",
+                                tint = colors.accent
+                            )
+                        }
+                        IconButton(
                             onClick = onToggleTheme,
                             modifier = Modifier.size(48.dp)
                         ) {
@@ -155,7 +144,7 @@ fun CherryExpenseApp(
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { showAddSheet = true },
+                onClick = { addSheetInitialType = TxType.EXPENSE },
                 shape = RoundedCornerShape(16.dp),
                 containerColor = colors.accent,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -231,22 +220,25 @@ fun CherryExpenseApp(
             when (selectedTab) {
                 0 -> DashboardScreen(
                     state = state,
-                    onQuickPreset = { amount, category, payee ->
+                    onQuickPreset = { amount, category, payee, type ->
                         val defaultAccountId = state.accounts.firstOrNull()?.id ?: 1L
                         repository.addTransaction(
                             TransactionItem(
                                 amount = amount,
-                                type = TxType.EXPENSE,
+                                type = type,
                                 category = category,
                                 payee = payee,
                                 accountId = defaultAccountId
                             )
                         )
-                        Toast.makeText(context, "Logged $payee!", Toast.LENGTH_SHORT).show()
+                        val verb = if (type == TxType.SAVING) "Saved to" else "Logged"
+                        Toast.makeText(context, "$verb $payee!", Toast.LENGTH_SHORT).show()
                     },
                     onAddAccount = { name, type, balance ->
                         repository.addAccount(name, type, balance)
                     },
+                    onOpenVoiceChecklist = { showVoiceSheet = true },
+                    onOpenAddSaving = { addSheetInitialType = TxType.SAVING },
                     onExportCsv = {
                         csvExportLauncher.launch("cherry_expense_export.csv")
                     }
@@ -268,13 +260,31 @@ fun CherryExpenseApp(
         }
     }
 
-    if (showAddSheet) {
+    val initialType = addSheetInitialType
+    if (initialType != null) {
         AddTransactionSheet(
             accounts = state.accounts,
-            onDismiss = { showAddSheet = false },
+            initialType = initialType,
+            onDismiss = { addSheetInitialType = null },
             onSave = { tx ->
                 repository.addTransaction(tx)
-                showAddSheet = false
+                addSheetInitialType = null
+            }
+        )
+    }
+
+    if (showVoiceSheet) {
+        VoiceExpenseSheet(
+            accounts = state.accounts,
+            onDismiss = { showVoiceSheet = false },
+            onApproveBatch = { batch ->
+                repository.addTransactionsBatch(batch)
+                showVoiceSheet = false
+                Toast.makeText(
+                    context,
+                    "Recorded ${batch.size} item${if (batch.size == 1) "" else "s"}!",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         )
     }

@@ -26,9 +26,19 @@ object SmsParser {
             ?.replace(",", "")
             ?.toDoubleOrNull()
 
+        val rawPayee = payeeRegex.find(text)?.groupValues?.getOrNull(1)?.trim() ?: ""
+        val payee = rawPayee
+            .replace(Regex("""(?i)\b(on|via|ref|upi|avl|bal)\b.*"""), "")
+            .trim()
+            .take(24)
+
+        val combined = "$lower ${payee.lowercase()}"
+
         val type = when {
             lower.contains("refund") || lower.contains("reversed") -> TxType.REFUND
             lower.contains("credited") || lower.contains("received") || lower.contains("deposited") -> TxType.INCOME
+            listOf("sip", "mutual fund", "groww", "zerodha", "kuvera", "coin ", "ppf", "gold", "sgb", "nps")
+                .any { it in combined } -> TxType.SAVING
             else -> TxType.EXPENSE
         }
 
@@ -39,13 +49,7 @@ object SmsParser {
             else -> null
         }
 
-        val rawPayee = payeeRegex.find(text)?.groupValues?.getOrNull(1)?.trim() ?: ""
-        val payee = rawPayee
-            .replace(Regex("""(?i)\b(on|via|ref|upi|avl|bal)\b.*"""), "")
-            .trim()
-            .take(24)
-
-        val category = guessCategory("$lower ${payee.lowercase()}", type)
+        val category = guessCategory(combined, type)
 
         return ParsedSmsResult(
             amount = amount,
@@ -58,6 +62,16 @@ object SmsParser {
 
     private fun guessCategory(combined: String, type: TxType): String {
         if (type == TxType.INCOME) return "Salary"
+        if (type == TxType.SAVING) {
+            return when {
+                "sip" in combined -> "SIP"
+                listOf("gold", "sgb").any { it in combined } -> "Gold"
+                listOf("mutual", "groww", "kuvera", "coin").any { it in combined } -> "Mutual Funds"
+                listOf("ppf", "epf", "nps").any { it in combined } -> "PPF / EPF"
+                listOf("zerodha", "stock", "equity").any { it in combined } -> "Stocks"
+                else -> "SIP"
+            }
+        }
         return when {
             listOf("zomato", "swiggy", "chai", "cafe", "restaurant", "food", "tea", "coffee", "blinkit").any { it in combined } -> "Food"
             listOf("bigbasket", "zepto", "dmart", "grocery", "milk", "mart").any { it in combined } -> "Groceries"

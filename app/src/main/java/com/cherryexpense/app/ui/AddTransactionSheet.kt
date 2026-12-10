@@ -2,43 +2,17 @@ package com.cherryexpense.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +32,7 @@ import com.cherryexpense.app.data.TxType
 @Composable
 fun AddTransactionSheet(
     accounts: List<Account>,
+    initialType: TxType = TxType.EXPENSE,
     onDismiss: () -> Unit,
     onSave: (TransactionItem) -> Unit
 ) {
@@ -65,21 +40,19 @@ fun AddTransactionSheet(
     val clipboard = LocalClipboardManager.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var txType by remember { mutableStateOf(TxType.EXPENSE) }
+    var txType by remember { mutableStateOf(initialType) }
     var amountText by remember { mutableStateOf("") }
     var payee by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("Food") }
+    var selectedCategory by remember { mutableStateOf(AppCategories.forType(initialType).first()) }
     var selectedAccountId by remember { mutableStateOf(accounts.firstOrNull()?.id ?: 1L) }
     var toAccountId by remember { mutableStateOf(accounts.getOrNull(1)?.id ?: accounts.firstOrNull()?.id ?: 1L) }
     var excludeFromBudget by remember { mutableStateOf(false) }
     var parseBanner by remember { mutableStateOf<String?>(null) }
 
-    val categories = when (txType) {
-        TxType.INCOME -> AppCategories.incomeCategories
-        TxType.TRANSFER -> listOf("Transfer")
-        else -> AppCategories.expenseCategories
-    }
+    val categories = AppCategories.forType(txType)
+    val primaryAccent = if (txType == TxType.SAVING) colors.saving else colors.accent
+    val primaryAccentSoft = if (txType == TxType.SAVING) colors.savingSoft else colors.accentSoft
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -94,14 +67,13 @@ fun AddTransactionSheet(
                 .padding(horizontal = 20.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Header row with Paste SMS
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Log Transaction",
+                    text = if (txType == TxType.SAVING) "Record Saving" else "Log Transaction",
                     style = MaterialTheme.typography.titleLarge,
                     color = colors.textPrimary
                 )
@@ -158,52 +130,56 @@ fun AddTransactionSheet(
                 }
             }
 
-            // Segmented Transaction Type Track
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = colors.surfaceSubtle,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    TxType.entries.forEach { t ->
-                        val active = txType == t
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (active) colors.surfaceCard else Color.Transparent,
-                            border = if (active) BorderStroke(1.dp, colors.hairline) else null,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 40.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable {
-                                    txType = t
-                                    selectedCategory = when (t) {
-                                        TxType.INCOME -> AppCategories.incomeCategories.first()
-                                        TxType.TRANSFER -> "Transfer"
-                                        else -> AppCategories.expenseCategories.first()
-                                    }
-                                }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = t.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (active) colors.textPrimary else colors.textMuted,
-                                    maxLines = 1
-                                )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(TxType.entries) { t ->
+                    val active = txType == t
+                    val activeColor = if (t == TxType.SAVING) colors.saving else colors.accent
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (active) activeColor else colors.surfaceSubtle,
+                        border = BorderStroke(
+                            1.dp,
+                            if (active) activeColor else colors.hairline
+                        ),
+                        modifier = Modifier
+                            .heightIn(min = 40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                txType = t
+                                selectedCategory = AppCategories.forType(t).first()
                             }
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = t.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = if (active) Color.White else colors.textSecondary,
+                                maxLines = 1
+                            )
                         }
                     }
                 }
             }
 
-            // Prominent Amount Input
+            if (txType == TxType.SAVING) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.savingSoft,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Deducts from your selected account balance and builds your Savings & Investments total without counting as monthly expense.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.saving,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
             OutlinedTextField(
                 value = amountText,
                 onValueChange = { amountText = it },
@@ -223,7 +199,7 @@ fun AddTransactionSheet(
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.accent,
+                    focusedBorderColor = primaryAccent,
                     unfocusedBorderColor = colors.hairline
                 ),
                 modifier = Modifier.fillMaxWidth()
@@ -232,11 +208,19 @@ fun AddTransactionSheet(
             OutlinedTextField(
                 value = payee,
                 onValueChange = { payee = it },
-                label = { Text("Payee / Merchant (optional)") },
+                label = {
+                    Text(
+                        if (txType == TxType.SAVING) {
+                            "Fund / Asset Name (e.g. Nifty 50 SIP, Digital Gold)"
+                        } else {
+                            "Payee / Merchant (optional)"
+                        }
+                    )
+                },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.accent,
+                    focusedBorderColor = primaryAccent,
                     unfocusedBorderColor = colors.hairline
                 ),
                 modifier = Modifier.fillMaxWidth()
@@ -245,7 +229,7 @@ fun AddTransactionSheet(
             if (txType != TxType.TRANSFER) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Category",
+                        text = if (txType == TxType.SAVING) "Saving Bucket" else "Category",
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.textSecondary
                     )
@@ -258,10 +242,10 @@ fun AddTransactionSheet(
                             val visual = CategoryVisuals.forCategory(cat)
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (selected) colors.accentSoft else colors.surfaceSubtle,
+                                color = if (selected) primaryAccentSoft else colors.surfaceSubtle,
                                 border = BorderStroke(
                                     1.dp,
-                                    if (selected) colors.accent else Color.Transparent
+                                    if (selected) primaryAccent else Color.Transparent
                                 ),
                                 modifier = Modifier
                                     .heightIn(min = 40.dp)
@@ -276,13 +260,13 @@ fun AddTransactionSheet(
                                     Icon(
                                         imageVector = visual.icon,
                                         contentDescription = null,
-                                        tint = if (selected) colors.accent else colors.textMuted,
+                                        tint = if (selected) primaryAccent else colors.textMuted,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = cat,
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (selected) colors.accent else colors.textPrimary,
+                                        color = if (selected) primaryAccent else colors.textPrimary,
                                         maxLines = 1
                                     )
                                 }
@@ -294,7 +278,11 @@ fun AddTransactionSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = if (txType == TxType.TRANSFER) "From Account" else "Account",
+                    text = when (txType) {
+                        TxType.TRANSFER -> "From Account"
+                        TxType.SAVING -> "Funded From Account"
+                        else -> "Account"
+                    },
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.textSecondary
                 )
@@ -306,10 +294,10 @@ fun AddTransactionSheet(
                         val selected = selectedAccountId == acc.id
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (selected) colors.accentSoft else colors.surfaceSubtle,
+                            color = if (selected) primaryAccentSoft else colors.surfaceSubtle,
                             border = BorderStroke(
                                 1.dp,
-                                if (selected) colors.accent else Color.Transparent
+                                if (selected) primaryAccent else Color.Transparent
                             ),
                             modifier = Modifier
                                 .heightIn(min = 40.dp)
@@ -323,7 +311,7 @@ fun AddTransactionSheet(
                                 Text(
                                     text = acc.name,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (selected) colors.accent else colors.textPrimary,
+                                    color = if (selected) primaryAccent else colors.textPrimary,
                                     maxLines = 1
                                 )
                             }
@@ -347,10 +335,10 @@ fun AddTransactionSheet(
                             val selected = toAccountId == acc.id
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (selected) colors.accentSoft else colors.surfaceSubtle,
+                                color = if (selected) primaryAccentSoft else colors.surfaceSubtle,
                                 border = BorderStroke(
                                     1.dp,
-                                    if (selected) colors.accent else Color.Transparent
+                                    if (selected) primaryAccent else Color.Transparent
                                 ),
                                 modifier = Modifier
                                     .heightIn(min = 40.dp)
@@ -364,7 +352,7 @@ fun AddTransactionSheet(
                                     Text(
                                         text = acc.name,
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (selected) colors.accent else colors.textPrimary,
+                                        color = if (selected) primaryAccent else colors.textPrimary,
                                         maxLines = 1
                                     )
                                 }
@@ -415,7 +403,7 @@ fun AddTransactionSheet(
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.accent,
+                    focusedBorderColor = primaryAccent,
                     unfocusedBorderColor = colors.hairline
                 ),
                 modifier = Modifier.fillMaxWidth()
@@ -436,7 +424,7 @@ fun AddTransactionSheet(
                                 accountId = selectedAccountId,
                                 toAccountId = if (txType == TxType.TRANSFER) toAccountId else null,
                                 note = note.trim(),
-                                excludeFromBudget = excludeFromBudget
+                                excludeFromBudget = if (txType == TxType.SAVING) false else excludeFromBudget
                             )
                         )
                     }
@@ -444,15 +432,15 @@ fun AddTransactionSheet(
                 enabled = canSave,
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.accent,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = primaryAccent,
+                    contentColor = Color.White
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
             ) {
                 Text(
-                    text = "Save Transaction",
+                    text = if (txType == TxType.SAVING) "Save to Savings" else "Save Transaction",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
                 )

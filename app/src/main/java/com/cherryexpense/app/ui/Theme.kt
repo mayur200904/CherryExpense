@@ -14,7 +14,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Signature Cherry Fintech Palette
 val CherryPrimary = Color(0xFFBE123C)
 val CherryPrimaryDark = Color(0xFFFB7185)
 val CherryContainerLight = Color(0xFFFFF1F2)
@@ -24,7 +23,6 @@ val HeroDarkStart = Color(0xFF1A1015)
 val HeroDarkMid = Color(0xFF3E0F21)
 val HeroDarkEnd = Color(0xFF701430)
 
-// Backward-compatible semantic aliases used across screens
 val TealPrimary = CherryPrimary
 val CoralExpense = Color(0xFFDC2626)
 val CoralExpenseDark = Color(0xFFF87171)
@@ -34,6 +32,8 @@ val AmberWarn = Color(0xFFB45309)
 val AmberWarnDark = Color(0xFFFBBF24)
 val TransferTeal = Color(0xFF0F766E)
 val TransferTealDark = Color(0xFF2DD4BF)
+val SavingIndigo = Color(0xFF4F46E5)
+val SavingIndigoDark = Color(0xFF818CF8)
 
 @Immutable
 data class CherryExtendedColors(
@@ -47,6 +47,8 @@ data class CherryExtendedColors(
     val textMuted: Color,
     val expense: Color,
     val expenseSoft: Color,
+    val saving: Color,
+    val savingSoft: Color,
     val income: Color,
     val incomeSoft: Color,
     val warning: Color,
@@ -68,6 +70,8 @@ private val LightExtendedColors = CherryExtendedColors(
     textMuted = Color(0xFF64748B),
     expense = CoralExpense,
     expenseSoft = Color(0xFFFEF2F2),
+    saving = SavingIndigo,
+    savingSoft = Color(0xFFEEF2FF),
     income = EmeraldIncome,
     incomeSoft = Color(0xFFECFDF5),
     warning = AmberWarn,
@@ -89,6 +93,8 @@ private val DarkExtendedColors = CherryExtendedColors(
     textMuted = Color(0xFF7B879B),
     expense = CoralExpenseDark,
     expenseSoft = Color(0xFF2F1519),
+    saving = SavingIndigoDark,
+    savingSoft = Color(0xFF1B1E3C),
     income = EmeraldIncomeDark,
     incomeSoft = Color(0xFF0F2B24),
     warning = AmberWarnDark,

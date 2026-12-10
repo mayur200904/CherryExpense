@@ -5,6 +5,7 @@ import java.util.Locale
 
 enum class TxType(val label: String) {
     EXPENSE("Expense"),
+    SAVING("Saving"),
     INCOME("Income"),
     TRANSFER("Transfer"),
     REFUND("Refund")
@@ -70,6 +71,17 @@ object AppCategories {
         "Other"
     )
 
+    val savingCategories = listOf(
+        "SIP",
+        "Gold",
+        "Mutual Funds",
+        "FD / RD",
+        "PPF / EPF",
+        "Stocks",
+        "Emergency Fund",
+        "Other"
+    )
+
     val incomeCategories = listOf(
         "Salary",
         "Freelance",
@@ -77,6 +89,13 @@ object AppCategories {
         "Gift",
         "Other"
     )
+
+    fun forType(type: TxType): List<String> = when (type) {
+        TxType.INCOME -> incomeCategories
+        TxType.SAVING -> savingCategories
+        TxType.TRANSFER -> listOf("Transfer")
+        else -> expenseCategories
+    }
 }
 
 private val inrFormat: NumberFormat by lazy {

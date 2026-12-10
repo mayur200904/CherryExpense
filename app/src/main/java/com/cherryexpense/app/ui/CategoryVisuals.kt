@@ -1,25 +1,7 @@
 package com.cherryexpense.app.ui
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalance
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Autorenew
-import androidx.compose.material.icons.outlined.CardGiftcard
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LocalGroceryStore
-import androidx.compose.material.icons.outlined.MedicalServices
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.QrCode2
-import androidx.compose.material.icons.outlined.Receipt
-import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.Savings
-import androidx.compose.material.icons.outlined.ShoppingBag
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.WorkOutline
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.cherryexpense.app.data.AccountType
@@ -34,6 +16,55 @@ data class CategoryVisual(
 
 object CategoryVisuals {
     fun forCategory(category: String): CategoryVisual = when (category.lowercase()) {
+        "sip" -> CategoryVisual(
+            icon = Icons.Outlined.TrendingUp,
+            tintLight = Color(0xFF4F46E5),
+            tintDark = Color(0xFF818CF8),
+            bgLight = Color(0xFFEEF2FF),
+            bgDark = Color(0xFF1B1E3C)
+        )
+        "gold" -> CategoryVisual(
+            icon = Icons.Outlined.Diamond,
+            tintLight = Color(0xFFB45309),
+            tintDark = Color(0xFFFBBF24),
+            bgLight = Color(0xFFFFFBEB),
+            bgDark = Color(0xFF2D210B)
+        )
+        "mutual funds" -> CategoryVisual(
+            icon = Icons.Outlined.ShowChart,
+            tintLight = Color(0xFF0369A1),
+            tintDark = Color(0xFF38BDF8),
+            bgLight = Color(0xFFF0F9FF),
+            bgDark = Color(0xFF0E2436)
+        )
+        "fd / rd" -> CategoryVisual(
+            icon = Icons.Outlined.AccountBalance,
+            tintLight = Color(0xFF0F766E),
+            tintDark = Color(0xFF2DD4BF),
+            bgLight = Color(0xFFF0FDFA),
+            bgDark = Color(0xFF0E2929)
+        )
+        "ppf / epf" -> CategoryVisual(
+            icon = Icons.Outlined.VerifiedUser,
+            tintLight = Color(0xFF15803D),
+            tintDark = Color(0xFF4ADE80),
+            bgLight = Color(0xFFF0FDF4),
+            bgDark = Color(0xFF0F291A)
+        )
+        "stocks" -> CategoryVisual(
+            icon = Icons.Outlined.ShowChart,
+            tintLight = Color(0xFF7C3AED),
+            tintDark = Color(0xFFA78BFA),
+            bgLight = Color(0xFFF5F3FF),
+            bgDark = Color(0xFF23163B)
+        )
+        "emergency fund" -> CategoryVisual(
+            icon = Icons.Outlined.HealthAndSafety,
+            tintLight = Color(0xFF047857),
+            tintDark = Color(0xFF34D399),
+            bgLight = Color(0xFFECFDF5),
+            bgDark = Color(0xFF0D2A21)
+        )
         "food" -> CategoryVisual(
             icon = Icons.Outlined.Restaurant,
             tintLight = Color(0xFFC2410C),

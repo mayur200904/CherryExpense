@@ -33,7 +33,7 @@ class ExpenseRepository(context: Context) {
             var balance = acc.openingBalance
             transactions.forEach { tx ->
                 when (tx.type) {
-                    TxType.EXPENSE -> if (tx.accountId == acc.id) balance -= tx.amount
+                    TxType.EXPENSE, TxType.SAVING -> if (tx.accountId == acc.id) balance -= tx.amount
                     TxType.INCOME, TxType.REFUND -> if (tx.accountId == acc.id) balance += tx.amount
                     TxType.TRANSFER -> {
                         if (tx.accountId == acc.id) balance -= tx.amount
@@ -55,6 +55,24 @@ class ExpenseRepository(context: Context) {
 
     fun addTransaction(tx: TransactionItem) {
         val db = dbHelper.writableDatabase
+        insertTx(db, tx)
+        refresh()
+    }
+
+    fun addTransactionsBatch(items: List<TransactionItem>) {
+        if (items.isEmpty()) return
+        val db = dbHelper.writableDatabase
+        db.beginTransaction()
+        try {
+            items.forEach { tx -> insertTx(db, tx) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        refresh()
+    }
+
+    private fun insertTx(db: android.database.sqlite.SQLiteDatabase, tx: TransactionItem) {
         val cv = ContentValues().apply {
             put("amount", tx.amount)
             put("type", tx.type.name)
@@ -67,7 +85,6 @@ class ExpenseRepository(context: Context) {
             put("exclude_from_budget", if (tx.excludeFromBudget) 1 else 0)
         }
         db.insert("transactions", null, cv)
-        refresh()
     }
 
     fun deleteTransaction(id: Long) {
